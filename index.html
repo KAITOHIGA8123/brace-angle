@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>斜め補強の角度電卓（V/X → 角度）</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<style>
+  :root{--bg:#0f1116;--fg:#e7e9ee;--sub:#a9b1c7;--card:#171a22;--acc:#4bb3ff;}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";}
+  .wrap{max-width:720px;margin:0 auto;padding:24px}
+  h1{font-size:20px;margin:0 0 12px}
+  .card{background:var(--card);border:1px solid #242a35;border-radius:14px;padding:16px 14px;margin:14px 0}
+  label{display:block;font-size:13px;color:var(--sub);margin-bottom:6px}
+  input[type=number]{width:100%;padding:12px 10px;border-radius:10px;border:1px solid #2a3140;background:#11141a;color:var(--fg);font-size:18px;box-sizing:border-box}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row{display:flex;gap:10px;align-items:center;justify-content:space-between}
+  .out{font-variant-numeric:tabular-nums;display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;background:#0e131a;border:1px solid #202635;margin:8px 0}
+  .out b{font-size:22px}
+  .muted{color:var(--sub);font-size:12px}
+  button{cursor:pointer;border:none;background:#1f2733;color:var(--fg);padding:10px 12px;border-radius:10px;font-size:14px}
+  button.primary{background:var(--acc);color:#001b2a;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>斜め補強の角度電卓</h1>
+  <div class="muted">高さ(<b>V</b>)と幅(<b>X</b>)をmmで入力 → 切り口角度と丸ノコ設定角が自動で出ます。両端は同角で逆向きカット。</div>
+
+  <div class="card">
+    <div class="grid">
+      <div>
+        <label for="height">高さ V（mm）</label>
+        <input id="height" type="number" inputmode="decimal" placeholder="例: 470" value="470">
+      </div>
+      <div>
+        <label for="width">幅 X（mm）</label>
+        <input id="width" type="number" inputmode="decimal" placeholder="例: 410" value="410">
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <button id="swap">V と X を入れ替え</button>
+      <div>
+        <label class="muted" for="prec">小数桁</label>
+        <select id="prec" style="padding:8px;border-radius:8px;background:#11141a;color:var(--fg);border:1px solid #2a3140">
+          <option value="0">0桁</option>
+          <option value="1" selected>1桁</option>
+          <option value="2">2桁</option>
+        </select>
+      </div>
+      <button id="reset">リセット</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="out">
+      <div>切り口角度（= atan(V ÷ X)）</div>
+      <b id="angle">-</b><span>°</span>
+    </div>
+    <div class="out">
+      <div>丸ノコ傾斜角（= 90° − 切り口角）</div>
+      <b id="saw">-</b><span>°</span>
+    </div>
+    <div class="out">
+      <div>材の長さ（斜辺 = √(V² + X²)）</div>
+      <b id="len">-</b><span>mm</span>
+    </div>
+    <div class="muted">※ atan は逆タンジェント。角度は度（°）。</div>
+    <div class="row" style="margin-top:8px">
+      <button id="copy" class="primary">結果をコピー</button>
+      <button id="share">共有</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function calc(){
+  const V = parseFloat(document.getElementById('height').value);
+  const X = parseFloat(document.getElementById('width').value);
+  const prec = parseInt(document.getElementById('prec').value,10);
+  const angleEl = document.getElementById('angle');
+  const sawEl = document.getElementById('saw');
+  const lenEl = document.getElementById('len');
+
+  if(isFinite(V) && isFinite(X) && V>0 && X>0){
+    const angle = Math.atan(V/X) * 180 / Math.PI; // 度
+    const saw = 90 - angle;
+    const len = Math.sqrt(V*V + X*X);
+    angleEl.textContent = angle.toFixed(prec);
+    sawEl.textContent = saw.toFixed(prec);
+    lenEl.textContent = len.toFixed(0);
+  }else{
+    angleEl.textContent = sawEl.textContent = lenEl.textContent = '-';
+  }
+}
+
+function copy(){
+  const angle = document.getElementById('angle').textContent;
+  const saw = document.getElementById('saw').textContent;
+  const V = document.getElementById('height').value;
+  const X = document.getElementById('width').value;
+  const len = document.getElementById('len').textContent;
+  const txt = `V=${V}mm, X=${X}mm\n切り口角度: ${angle}°\n丸ノコ傾斜角: ${saw}°\n材の長さ: 約${len}mm`;
+  navigator.clipboard?.writeText(txt).then(()=>alert('結果をコピーしました')).catch(()=>{});
+}
+
+function share(){
+  const angle = document.getElementById('angle').textContent;
+  const saw = document.getElementById('saw').textContent;
+  const V = document.getElementById('height').value;
+  const X = document.getElementById('width').value;
+  const len = document.getElementById('len').textContent;
+  const txt = `斜め補強の角度\nV=${V}mm, X=${X}mm\n切り口角度: ${angle}°\n丸ノコ傾斜角: ${saw}°\n材の長さ: 約${len}mm`;
+  if(navigator.share){ navigator.share({text:txt}).catch(()=>{}); }
+  else{ alert('共有に未対応の端末です。コピーをご利用ください。'); }
+}
+
+document.getElementById('height').addEventListener('input', calc);
+document.getElementById('width').addEventListener('input', calc);
+document.getElementById('prec').addEventListener('change', calc);
+document.getElementById('reset').addEventListener('click', ()=>{
+  document.getElementById('height').value='';
+  document.getElementById('width').value='';
+  calc();
+});
+document.getElementById('swap').addEventListener('click', ()=>{
+  const h = document.getElementById('height');
+  const w = document.getElementById('width');
+  const tmp = h.value; h.value = w.value; w.value = tmp;
+  calc();
+});
+document.getElementById('copy').addEventListener('click', copy);
+document.getElementById('share').addEventListener('click', share);
+calc();
+</script>
+</body>
+</html>
